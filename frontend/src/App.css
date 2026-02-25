@@ -49,6 +49,46 @@
   color: white;
 }
 
+/* View Toggle */
+.view-toggle {
+  margin: 18px auto 0;
+  width: min(1600px, calc(100% - 80px));
+  display: inline-flex;
+  gap: 10px;
+  align-self: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  padding: 8px;
+  backdrop-filter: blur(8px);
+}
+
+.view-toggle button {
+  border: none;
+  border-radius: 9px;
+  padding: 10px 16px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease, color 0.2s ease;
+}
+
+.view-toggle button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.view-toggle button.active {
+  background: linear-gradient(135deg, #4f6fb1 0%, #5f84cc 100%);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(10, 18, 40, 0.25);
+}
+
+.view-toggle button:active {
+  transform: translateY(1px);
+}
+
 /* Main Content */
 .app-main {
   flex: 1;
@@ -123,6 +163,15 @@
 
   .app-main {
     padding: 20px;
+  }
+
+  .view-toggle {
+    width: calc(100% - 40px);
+    margin-top: 14px;
+  }
+
+  .view-toggle button {
+    flex: 1;
   }
 
   .signals-grid {

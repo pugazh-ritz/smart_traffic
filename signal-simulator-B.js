@@ -14,6 +14,7 @@ const UPDATE_INTERVAL = 3000; // Send update every 3 seconds
 let currentState = 'GREEN';
 let vehicleCount = 0;
 let density = 'LOW';
+let greenWaveTimer = null;
 
 // Density thresholds
 const DENSITY_THRESHOLDS = {
@@ -69,6 +70,31 @@ socket.on('manual:override', (data) => {
 
 socket.on('mode:update', (data) => {
   console.log(`\n[Mode Change] System mode: ${data.mode}`);
+
+  if (data.mode !== 'GREEN_WAVE') {
+    if (greenWaveTimer) {
+      clearTimeout(greenWaveTimer);
+      greenWaveTimer = null;
+    }
+    return;
+  }
+
+  const etaSeconds = data?.coordination?.etaToJunctionBSeconds ?? data.offsetSeconds;
+  if (!etaSeconds || etaSeconds <= 0) {
+    return;
+  }
+
+  currentState = 'RED';
+  console.log(`  Green wave sync: waiting ${etaSeconds}s for flow from Signal A`);
+
+  if (greenWaveTimer) {
+    clearTimeout(greenWaveTimer);
+  }
+
+  greenWaveTimer = setTimeout(() => {
+    currentState = 'GREEN';
+    console.log(`  Green wave sync: turning GREEN for incoming platoon from Signal A`);
+  }, etaSeconds * 1000);
 });
 
 socket.on('disconnect', () => {

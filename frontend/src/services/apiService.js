@@ -92,6 +92,12 @@ const apiService = {
   getAdaptiveConfig: async () => {
     const response = await api.get('/api/config/adaptive');
     return response.data;
+  },
+
+  // Trigger A release event for GREEN_WAVE demo synchronization
+  triggerARelease: async () => {
+    const response = await api.post('/api/green-wave/trigger-a-release');
+    return response.data;
   }
 };
 

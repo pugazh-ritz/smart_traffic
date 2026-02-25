@@ -6,6 +6,8 @@
 require('dotenv').config();
 const express = require('express');
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 const { Server } = require('socket.io');
 const cors = require('cors');
 
@@ -46,6 +48,54 @@ app.set('socketHandler', signalSocketHandler);
 
 // API Routes
 app.use('/api', apiRoutes);
+
+// Video stream endpoint for parser monitor page
+app.get('/media/traffic-video', (req, res) => {
+  const configuredPath = process.env.TRAFFIC_VIDEO_PATH;
+  const fallbackPaths = [
+    configuredPath,
+    path.resolve(__dirname, '../../traffic_video.mp4'),
+    path.resolve(__dirname, '../../../traffic_video.mp4'),
+    path.resolve(__dirname, '../../../vecteezy_traffic-cars-passing-in-road-with-asphalt-with-cracks-seen_36990287.mov')
+  ].filter(Boolean);
+
+  const videoPath = fallbackPaths.find((candidate) => fs.existsSync(candidate));
+  if (!videoPath) {
+    return res.status(404).json({
+      success: false,
+      error: 'Traffic video file not found',
+      hint: 'Set TRAFFIC_VIDEO_PATH in backend environment to an absolute file path'
+    });
+  }
+
+  return res.sendFile(videoPath);
+});
+
+// Latest parsed frame snapshots written by Python detector
+app.get('/media/parsed/:signalId.jpg', (req, res) => {
+  const signalId = String(req.params.signalId || '').trim().toUpperCase();
+  if (!signalId) {
+    return res.status(400).json({
+      success: false,
+      error: 'signalId is required'
+    });
+  }
+
+  const parsedDir = process.env.PARSED_FRAME_OUTPUT_DIR
+    ? path.resolve(process.env.PARSED_FRAME_OUTPUT_DIR)
+    : path.resolve(__dirname, '../../../parsed_frames');
+  const framePath = path.join(parsedDir, `${signalId}.jpg`);
+
+  if (!fs.existsSync(framePath)) {
+    return res.status(404).json({
+      success: false,
+      error: `Parsed frame not found for signal ${signalId}`
+    });
+  }
+
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  return res.sendFile(framePath);
+});
 
 // 404 handler
 app.use((req, res) => {

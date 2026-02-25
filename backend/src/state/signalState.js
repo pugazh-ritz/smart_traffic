@@ -13,6 +13,7 @@ class SignalStateManager {
     // System-wide state
     this.systemMode = 'AUTOMATIC';
     this.currentStrategy = 'ADAPTIVE';
+    this.greenWaveTimer = null;
     
     // History (limited to last N records per signal)
     this.historyLimit = 100;
@@ -128,6 +129,54 @@ class SignalStateManager {
   }
 
   /**
+   * Start/update multi-junction arrival timers from Junction A release.
+   */
+  startGreenWaveTimer({ releaseAtMs, sourceSignal = 'A', targets = [] }) {
+    const normalizedTargets = (targets || [])
+      .filter(t => t && t.signalId && Number.isFinite(t.etaSeconds))
+      .map(t => ({
+        signalId: t.signalId,
+        etaSeconds: t.etaSeconds,
+        etaArrivalMs: releaseAtMs + (t.etaSeconds * 1000)
+      }));
+
+    this.greenWaveTimer = {
+      sourceSignal,
+      releaseAtMs,
+      targets: normalizedTargets
+    };
+  }
+
+  /**
+   * Get current green-wave timer with computed remaining seconds.
+   */
+  getGreenWaveTimer() {
+    if (!this.greenWaveTimer) return null;
+
+    const targets = this.greenWaveTimer.targets.map((t) => {
+      const remainingMs = Math.max(0, t.etaArrivalMs - Date.now());
+      return {
+        signalId: t.signalId,
+        etaSeconds: t.etaSeconds,
+        etaArrivalMs: t.etaArrivalMs,
+        remainingSeconds: Math.ceil(remainingMs / 1000)
+      };
+    });
+
+    // Auto-expire timer when all downstream arrivals have completed.
+    const hasActiveTarget = targets.some((t) => t.remainingSeconds > 0);
+    if (!hasActiveTarget) {
+      this.greenWaveTimer = null;
+      return null;
+    }
+
+    return {
+      ...this.greenWaveTimer,
+      targets
+    };
+  }
+
+  /**
    * Get system summary
    */
   getSystemSummary() {
@@ -144,8 +193,10 @@ class SignalStateManager {
         signalId: s.signalId,
         density: s.density,
         vehicleCount: s.vehicleCount,
-        status: s.status
-      }))
+        status: s.status,
+        currentState: s.currentState || 'RED'
+      })),
+      greenWaveTimer: this.getGreenWaveTimer()
     };
   }
 
@@ -187,6 +238,7 @@ class SignalStateManager {
     this.history.clear();
     this.systemMode = 'AUTOMATIC';
     this.currentStrategy = 'ADAPTIVE';
+    this.greenWaveTimer = null;
   }
 }
 

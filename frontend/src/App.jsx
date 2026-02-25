@@ -5,6 +5,7 @@ import SystemStatus from './components/SystemStatus';
 import SignalCard from './components/SignalCard';
 import ControlPanel from './components/ControlPanel';
 import TrafficChart from './components/TrafficChart';
+import ParserMonitor from './components/ParserMonitor';
 import './App.css';
 
 function App() {
@@ -14,16 +15,18 @@ function App() {
     totalSignals: 0,
     onlineSignals: 0,
     signals: [],
-    decision: {}
+    decision: {},
+    greenWaveTimer: null
   });
 
   const [selectedSignalHistory, setSelectedSignalHistory] = useState([]);
   const [connectionStatus, setConnectionStatus] = useState('disconnected');
+  const [activeView, setActiveView] = useState('dashboard');
 
   // Connect to Socket.IO on mount
   useEffect(() => {
     console.log('[App] Initializing connection...');
-    
+
     socketService.connect();
     setConnectionStatus('connecting');
 
@@ -36,7 +39,8 @@ function App() {
         totalSignals: data.totalSignals,
         onlineSignals: data.onlineSignals,
         signals: data.signals || [],
-        decision: data.decision || {}
+        decision: data.decision || {},
+        greenWaveTimer: data.greenWaveTimer || null
       });
       setConnectionStatus('connected');
     });
@@ -61,7 +65,8 @@ function App() {
           totalSignals: response.data.totalSignals,
           onlineSignals: response.data.onlineSignals,
           signals: response.data.signals || [],
-          decision: response.data.decision || {}
+          decision: response.data.decision || {},
+          greenWaveTimer: response.data.greenWaveTimer || null
         });
       }
     } catch (error) {
@@ -90,68 +95,81 @@ function App() {
 
   return (
     <div className="app">
-      {/* Header */}
       <header className="app-header">
         <div className="header-content">
-          <h1>🚦 Smart Traffic Management System</h1>
+          <h1>Smart Traffic Management System</h1>
           <p>Centralized Admin Control Center</p>
         </div>
         <div className={`connection-badge ${connectionStatus}`}>
-          {connectionStatus === 'connected' && '● Connected'}
-          {connectionStatus === 'connecting' && '○ Connecting...'}
-          {connectionStatus === 'disconnected' && '○ Disconnected'}
+          {connectionStatus === 'connected' && 'Connected'}
+          {connectionStatus === 'connecting' && 'Connecting...'}
+          {connectionStatus === 'disconnected' && 'Disconnected'}
         </div>
       </header>
 
-      {/* Main Content */}
+      <div className="view-toggle">
+        <button
+          className={activeView === 'dashboard' ? 'active' : ''}
+          onClick={() => setActiveView('dashboard')}
+        >
+          Dashboard View
+        </button>
+        <button
+          className={activeView === 'parser' ? 'active' : ''}
+          onClick={() => setActiveView('parser')}
+        >
+          Parser View
+        </button>
+      </div>
+
       <main className="app-main">
-        {/* System Status */}
-        <SystemStatus
-          systemMode={systemState.systemMode}
-          currentStrategy={systemState.currentStrategy}
-          totalSignals={systemState.totalSignals}
-          onlineSignals={systemState.onlineSignals}
-          decision={systemState.decision}
-        />
-
-        {/* Signal Cards */}
-        <section className="signals-section">
-          <h2>📡 Traffic Signal Nodes</h2>
-          <div className="signals-grid">
-            {systemState.signals.length > 0 ? (
-              systemState.signals.map(signal => (
-                <SignalCard key={signal.signalId} signal={signal} />
-              ))
-            ) : (
-              <>
-                <SignalCard signal={null} />
-                <SignalCard signal={null} />
-              </>
-            )}
-          </div>
-        </section>
-
-        {/* Charts and Controls */}
-        <div className="dashboard-grid">
-          {/* Left: Chart */}
-          <div className="dashboard-section">
-            <TrafficChart history={selectedSignalHistory} />
-          </div>
-
-          {/* Right: Control Panel */}
-          <div className="dashboard-section">
-            <ControlPanel
+        {activeView === 'parser' ? (
+          <ParserMonitor systemState={systemState} />
+        ) : (
+          <>
+            <SystemStatus
               systemMode={systemState.systemMode}
               currentStrategy={systemState.currentStrategy}
-              signals={systemState.signals}
+              totalSignals={systemState.totalSignals}
+              onlineSignals={systemState.onlineSignals}
+              decision={systemState.decision}
             />
-          </div>
-        </div>
+
+            <section className="signals-section">
+              <h2>Traffic Signal Nodes</h2>
+              <div className="signals-grid">
+                {systemState.signals.length > 0 ? (
+                  systemState.signals.map(signal => (
+                    <SignalCard key={signal.signalId} signal={signal} />
+                  ))
+                ) : (
+                  <>
+                    <SignalCard signal={null} />
+                    <SignalCard signal={null} />
+                  </>
+                )}
+              </div>
+            </section>
+
+            <div className="dashboard-grid">
+              <div className="dashboard-section">
+                <TrafficChart history={selectedSignalHistory} />
+              </div>
+
+              <div className="dashboard-section">
+                <ControlPanel
+                  systemMode={systemState.systemMode}
+                  currentStrategy={systemState.currentStrategy}
+                  signals={systemState.signals}
+                />
+              </div>
+            </div>
+          </>
+        )}
       </main>
 
-      {/* Footer */}
       <footer className="app-footer">
-        <p>Smart City Project © 2026 | Real-time Traffic Coordination System</p>
+        <p>Smart City Project 2026 | Real-time Traffic Coordination System</p>
       </footer>
     </div>
   );

@@ -15,7 +15,7 @@ class StrategyEngine {
   /**
    * Main decision function
    * Analyzes all signals and decides the optimal strategy
-   * 
+   *
    * @returns {Object} Decision with strategy, reason, and metadata
    */
   decideStrategy() {
@@ -39,35 +39,46 @@ class StrategyEngine {
       };
     }
 
-    // Rule 3: HIGH density anywhere → ADAPTIVE
-    const hasHighDensity = onlineSignals.some(
+    // Rule 3: All online signals HIGH -> GREEN WAVE
+    const allHighDensity = onlineSignals.every(
       signal => signal.density === DENSITY.HIGH
     );
 
-    if (hasHighDensity) {
+    if (allHighDensity) {
+      const feasibility = this.evaluateGreenWaveFeasibility();
+
+      if (!feasibility.feasible) {
+        const fallbackDecision = {
+          strategy: STRATEGY.ADAPTIVE,
+          reason: `HIGH density detected but green wave not feasible - ${feasibility.reason}`,
+          fallback: true
+        };
+
+        this._recordDecision(fallbackDecision);
+        return fallbackDecision;
+      }
+
       const decision = {
-        strategy: STRATEGY.ADAPTIVE,
-        reason: 'HIGH density detected - optimizing for congestion',
+        strategy: STRATEGY.GREEN_WAVE,
+        reason: 'HIGH density across all signals - coordinating corridor flow',
         densityTrigger: true,
-        affectedSignals: onlineSignals
-          .filter(s => s.density === DENSITY.HIGH)
-          .map(s => s.signalId)
+        affectedSignals: onlineSignals.map(s => s.signalId)
       };
 
       this._recordDecision(decision);
       return decision;
     }
 
-    // Rule 4: All signals LOW density → GREEN WAVE
+    // Rule 4: All signals LOW density -> ADAPTIVE
     const allLowDensity = onlineSignals.every(
       signal => signal.density === DENSITY.LOW
     );
 
     if (allLowDensity) {
       const decision = {
-        strategy: STRATEGY.GREEN_WAVE,
-        reason: 'LOW density on all signals - enabling green wave coordination',
-        greenWaveFeasible: true,
+        strategy: STRATEGY.ADAPTIVE,
+        reason: 'LOW density on all signals - adaptive local control is sufficient',
+        lowDensityTrigger: true,
         signalCount: onlineSignals.length
       };
 
@@ -75,7 +86,7 @@ class StrategyEngine {
       return decision;
     }
 
-    // Rule 5: Mixed density (some MEDIUM) → ADAPTIVE (safer default)
+    // Rule 5: Mixed density (some MEDIUM) -> ADAPTIVE (safer default)
     const decision = {
       strategy: STRATEGY.ADAPTIVE,
       reason: 'Mixed density levels - using adaptive signaling',
@@ -89,7 +100,7 @@ class StrategyEngine {
   /**
    * Calculate adaptive mode parameters
    * Admin sends constraints, signals compute exact timing locally
-   * 
+   *
    * @returns {Object} Adaptive mode configuration
    */
   getAdaptiveConfig() {
@@ -107,21 +118,22 @@ class StrategyEngine {
 
   /**
    * Calculate green wave synchronization parameters
-   * 
+   *
    * @param {string} baseSignalId - Signal to use as reference (e.g., "A")
    * @param {number} avgSpeedKmph - Average road speed
    * @returns {Object} Green wave configuration
    */
   getGreenWaveConfig(baseSignalId = 'A', avgSpeedKmph = null) {
     const config = require('../config/constants').GREEN_WAVE;
-    
+
     // Use provided speed or default
     const speed = avgSpeedKmph || config.DEFAULT_SPEED_KMPH;
-    
+
     // Calculate travel time between signals
     // time (seconds) = distance (km) / speed (km/h) * 3600
     const travelTimeSec = (config.DISTANCE_KM / speed) * 3600;
-    
+    const offsetSeconds = Math.round(travelTimeSec);
+
     // Calculate recommended speed band
     const speedBand = {
       min: config.MIN_SPEED,
@@ -132,9 +144,14 @@ class StrategyEngine {
     return {
       mode: STRATEGY.GREEN_WAVE,
       baseSignal: baseSignalId,
-      offsetSeconds: Math.round(travelTimeSec),
+      offsetSeconds,
       distance: config.DISTANCE_KM,
       speedBand,
+      coordination: {
+        description: `Signal B should turn GREEN about ${offsetSeconds}s after Signal ${baseSignalId} releases traffic`,
+        etaToJunctionBSeconds: offsetSeconds,
+        trigger: `When vehicles depart Signal ${baseSignalId} on GREEN`
+      },
       instruction: `Signal ${baseSignalId} starts green wave, others follow with calculated offset`,
       driverMessage: `Maintain ${speedBand.min}-${speedBand.max} km/h for uninterrupted flow`
     };
@@ -142,8 +159,8 @@ class StrategyEngine {
 
   /**
    * Evaluate if green wave is currently feasible
-   * Additional checks beyond just LOW density
-   * 
+   * Additional checks beyond just density
+   *
    * @returns {Object} Feasibility result
    */
   evaluateGreenWaveFeasibility() {
@@ -157,28 +174,28 @@ class StrategyEngine {
       };
     }
 
-    // Check if all signals have low density
-    const allLowDensity = onlineSignals.every(
-      signal => signal.density === DENSITY.LOW
+    // GREEN_WAVE requires all participating signals to be in HIGH density
+    const allHighDensity = onlineSignals.every(
+      signal => signal.density === DENSITY.HIGH
     );
 
-    if (!allLowDensity) {
+    if (!allHighDensity) {
       return {
         feasible: false,
-        reason: 'Not all signals have LOW density'
+        reason: 'Not all signals are HIGH density'
       };
     }
 
     // Check average speeds are available and reasonable
     const signalsWithSpeed = onlineSignals.filter(s => s.avgSpeed && s.avgSpeed > 0);
-    
+
     if (signalsWithSpeed.length > 0) {
-      const avgSpeed = signalsWithSpeed.reduce((sum, s) => sum + s.avgSpeed, 0) 
-                       / signalsWithSpeed.length;
+      const avgSpeed = signalsWithSpeed.reduce((sum, s) => sum + s.avgSpeed, 0)
+        / signalsWithSpeed.length;
 
       return {
         feasible: true,
-        reason: 'Conditions optimal for green wave',
+        reason: 'Conditions support high-density green wave coordination',
         recommendedSpeed: Math.round(avgSpeed)
       };
     }
@@ -186,19 +203,19 @@ class StrategyEngine {
     // No speed data, use default
     return {
       feasible: true,
-      reason: 'Conditions acceptable for green wave',
+      reason: 'Using default speed for high-density green wave coordination',
       recommendedSpeed: require('../config/constants').GREEN_WAVE.DEFAULT_SPEED_KMPH
     };
   }
 
   /**
    * Get decision explanation for dashboard
-   * 
+   *
    * @returns {Object} Human-readable decision summary
    */
   getDecisionExplanation() {
     const decision = this.lastDecision;
-    
+
     if (!decision) {
       return {
         status: 'No decision made yet',
@@ -222,9 +239,9 @@ class StrategyEngine {
   _recordDecision(decision) {
     decision.timestamp = Date.now();
     this.lastDecision = decision;
-    
+
     this.decisionHistory.push(decision);
-    
+
     // Keep only last 100 decisions
     if (this.decisionHistory.length > 100) {
       this.decisionHistory.shift();

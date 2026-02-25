@@ -272,4 +272,26 @@ router.get('/statistics', (req, res) => {
   });
 });
 
+/**
+ * POST /api/green-wave/trigger-a-release
+ * Force Junction A green release now and start Junction B ETA timer.
+ */
+router.post('/green-wave/trigger-a-release', (req, res) => {
+  const socketHandler = req.app.get('socketHandler');
+  const result = socketHandler.triggerGreenWaveReleaseFromA();
+
+  if (!result.success) {
+    return res.status(400).json({
+      success: false,
+      error: result.error
+    });
+  }
+
+  res.json({
+    success: true,
+    message: 'Triggered Junction A GREEN release',
+    targets: result.targets
+  });
+});
+
 module.exports = router;

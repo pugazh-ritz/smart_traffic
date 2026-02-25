@@ -69,6 +69,10 @@ socket.on('manual:override', (data) => {
 
 socket.on('mode:update', (data) => {
   console.log(`\n[Mode Change] System mode: ${data.mode}`);
+  if (data.mode === 'GREEN_WAVE') {
+    currentState = 'GREEN';
+    console.log('  Green wave active: Junction A releases platoon now');
+  }
 });
 
 socket.on('disconnect', () => {

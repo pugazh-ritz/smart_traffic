@@ -1,0 +1,169 @@
+.parser-monitor {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+}
+
+.parser-video-panel,
+.parser-data-panel {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 20px;
+  color: white;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.parser-video-panel h2,
+.parser-data-panel h2 {
+  margin: 0 0 14px;
+  font-size: 1.4rem;
+}
+
+.parsed-preview-grid {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.parsed-preview-card {
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.parsed-preview-card h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.parsed-preview-card img {
+  width: 100%;
+  border-radius: 8px;
+  background: #101418;
+  min-height: 180px;
+  object-fit: cover;
+}
+
+.parser-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.metric-card-wide {
+  grid-column: 1 / -1;
+}
+
+.trigger-a-btn {
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trigger-a-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.trigger-msg {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  opacity: 0.95;
+}
+
+.metric-card {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metric-card span {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.metric-card strong {
+  font-size: 1.05rem;
+}
+
+.parser-signals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.signal-row {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.signal-row.empty {
+  justify-content: center;
+  opacity: 0.85;
+}
+
+.signal-id {
+  font-weight: 700;
+}
+
+.density-chip {
+  border-radius: 14px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.density-low {
+  background: #2e7d32;
+}
+
+.density-medium {
+  background: #ed6c02;
+}
+
+.density-high {
+  background: #d32f2f;
+}
+
+.vehicle-count {
+  opacity: 0.95;
+}
+
+.decision-box {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.decision-box h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.decision-box p {
+  margin: 0;
+  opacity: 0.95;
+}
+
+@media (max-width: 980px) {
+  .parser-monitor {
+    grid-template-columns: 1fr;
+  }
+}
